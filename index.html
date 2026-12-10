@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compras da casa</title>
+<meta name="theme-color" content="#ffd400">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="Lista de compras compartilhada da casa, em tempo real. Cada item da despensa pode ser marcado como tem, acabando ou não tem, e a lista do mercado mostra só o que falta, separado por seção do supermercado. Visual de etiqueta de gôndola, claro e com botões grandes para o celular.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: prático e amigável, como um bilhete na geladeira que todo mundo entende.
+   IDEA: a etiqueta de preço da gôndola do supermercado.
+   PICTURE: a própria lista; cada item é uma etiqueta com três botões grandes.
+   COLOUR and TYPE: branco, tinta quase preta, amarelo de etiqueta #ffd400; verde/âmbar/tomate só para o estado. Barlow Condensed + Barlow.
+   LAYOUT: uma coluna para o celular, abas no topo, campo de adicionar fixo, seções do mercado. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141414);--ink:light-dark(#141414,#f3f3f0);--mute:light-dark(#62625c,#a9a9a2);
+--line:light-dark(#e4e4de,#2c2c2a);--card:light-dark(#f6f6f2,#1d1d1c);--tag:#ffd400;--tagink:#141414;
+--ok:light-dark(#1f8a4c,#4cc47f);--warn:light-dark(#b86e00,#f2a93b);--no:light-dark(#d23b2a,#ff6b5a);
+--okbg:light-dark(#e3f4ea,#173524);--warnbg:light-dark(#fff1d6,#3b2c12);--nobg:light-dark(#fde4e0,#3e1c18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px 96px}
+header{background:var(--tag);color:var(--tagink)}
+header .wrap{padding-top:18px;padding-bottom:14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:700 40px/1.05 "Barlow Condensed",sans-serif;margin:0;text-wrap:balance}
+.who{border:2px solid var(--tagink);background:transparent;border-radius:999px;padding:6px 14px;min-height:40px;font-weight:600;color:var(--tagink)}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pill{background:var(--tagink);color:#fff;border-radius:6px;padding:3px 10px;font-weight:600;font-size:15px;white-space:nowrap}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:6px;padding-top:10px;padding-bottom:10px}
+.tab{flex:1;min-height:46px;border:2px solid var(--line);background:var(--bg);border-radius:10px;font-weight:600}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:16px 0 6px}
+.add input,.add select,.find{min-height:48px;border:2px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
+.add select{grid-column:1}
+.add .go{grid-column:2;grid-row:1/3;background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:0 18px;font-weight:700;min-width:96px}
+.find{width:100%;margin:6px 0 4px}
+.hint{color:var(--mute);font-size:14px;margin:4px 0 0}
+h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:26px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h2 small{font:500 14px Barlow,sans-serif;color:var(--mute)}
+ul{list-style:none;margin:0;padding:0}
+.it{background:var(--card);border-radius:12px;padding:12px;margin-bottom:8px;border-left:6px solid var(--ok)}
+.it.acabando{border-left-color:var(--warn)}.it.falta{border-left-color:var(--no)}
+.row{display:flex;align-items:center;gap:10px}
+.nm{font-weight:600;font-size:18px;flex:1;overflow-wrap:anywhere}
+.meta{color:var(--mute);font-size:13px;margin-top:2px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.seg button{min-height:44px;border-radius:8px;border:2px solid var(--line);background:var(--bg);font-weight:600;font-size:15px}
+.seg .s-tem[aria-pressed=true]{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.seg .s-acabando[aria-pressed=true]{background:var(--warnbg);border-color:var(--warn);color:var(--warn)}
+.seg .s-falta[aria-pressed=true]{background:var(--nobg);border-color:var(--no);color:var(--no)}
+.ed{border:2px solid var(--line);background:var(--bg);min-height:40px;border-radius:8px;padding:0 12px;font-weight:600;font-size:14px}
+.emo{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;max-height:150px;overflow:auto;margin:8px 0}
+.emo button{min-height:44px;font-size:24px;border:2px solid var(--line);border-radius:8px;background:var(--bg)}
+.emo button[aria-pressed=true]{border-color:var(--ink)}
+.lbl{display:block;font-weight:600;margin:12px 0 4px}
+dialog select{width:100%;min-height:48px;border:2px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:var(--bg)}
+.danger{border-color:var(--no);color:var(--no)}
+.x{border:0;background:transparent;color:var(--mute);min-width:44px;min-height:44px;border-radius:8px;font-size:22px;line-height:1}
+.pic{flex:none;width:48px;height:48px;border-radius:10px;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;font-size:30px;line-height:1}
+.chk{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;padding:0;min-height:44px}
+.box{flex:none;width:30px;height:30px;border:3px solid var(--ink);border-radius:8px;display:grid;place-items:center}
+.badge{font-size:13px;font-weight:700;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.badge.acabando{background:var(--warnbg);color:var(--warn)}.badge.falta{background:var(--nobg);color:var(--no)}
+.empty{text-align:center;padding:40px 16px;color:var(--mute)}
+.empty b{display:block;font:700 26px "Barlow Condensed",sans-serif;color:var(--ink);margin-bottom:4px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.btn{min-height:46px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);padding:0 16px;font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.note{border-radius:10px;padding:10px 12px;margin-top:12px;font-size:15px;background:var(--warnbg)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;max-width:92vw;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+dialog{border:0;border-radius:14px;padding:20px;max-width:360px;width:92vw;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog h3{font:700 26px "Barlow Condensed",sans-serif;margin:0 0 10px}
+dialog input{width:100%;min-height:48px;border:2px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:var(--bg)}
+.names{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><h1>Compras da casa</h1><button class="who" id="who">Quem é você?</button></div>
+  <div class="sum" id="sum"><span class="pill">Carregando…</span></div>
+</div></header>
+<nav class="tabs"><div class="wrap" role="tablist">
+  <button class="tab" role="tab" id="t-lista" aria-selected="true">Lista do mercado</button>
+  <button class="tab" role="tab" id="t-casa" aria-selected="false">Tudo da casa</button>
+</div></nav>
+<main class="wrap">
+  <form class="add" id="add">
+    <input id="nome" placeholder="Adicionar item (ex.: arroz)" autocomplete="off" maxlength="60" aria-label="Nome do item">
+    <select id="cat" aria-label="Seção do mercado"></select>
+    <button class="go" type="submit">Adicionar</button>
+  </form>
+  <p class="hint" id="addhint">Item novo entra como "não tem" e já aparece na lista do mercado. Para mudar nome, seção, imagem ou remover, toque em Editar na aba Tudo da casa.</p>
+  <div id="view"></div>
+  <div id="msg"></div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<dialog id="dlg"><form method="dialog" id="whoform">
+  <h3>Quem está usando?</h3>
+  <p class="hint">Fica salvo neste celular e aparece em cada marcação ("marcado por…").</p>
+  <div class="names" id="names"></div>
+  <input id="whoin" placeholder="Seu nome" maxlength="30" autocomplete="name">
+  <div class="bar"><button class="btn pri" value="ok">Salvar</button><button class="btn" value="cancel" formnovalidate>Cancelar</button></div>
+</form></dialog>
+<dialog id="edlg"><form method="dialog" id="edform">
+  <h3>Editar item</h3>
+  <label class="lbl" for="e-nome">Nome</label><input id="e-nome" maxlength="60" required>
+  <label class="lbl" for="e-cat">Seção do mercado</label><select id="e-cat"></select>
+  <input id="e-newcat" placeholder="Nome da nova seção" maxlength="40" style="margin-top:8px;display:none">
+  <span class="lbl">Imagem</span>
+  <div class="emo" id="e-emo"></div>
+  <input id="e-img" placeholder="Ou cole um emoji aqui" maxlength="16" aria-label="Imagem do item">
+  <div class="bar"><button class="btn pri" value="ok">Salvar</button><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn danger" type="button" id="e-del">Remover item</button></div>
+</form></dialog>
+<script>
+{
+const CATS=["Hortifruti","Açougue e peixaria","Frios e laticínios","Padaria","Mercearia","Bebidas","Congelados","Limpeza","Higiene","Casa e outros"];
+const ST={tem:"Tem",acabando:"Acabando",falta:"Não tem"};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let items=[],tab="lista",db=null,col=null,loaded=false,readOnly=false,q="";
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let me=ls.get("compras.nome")||"";
+tab=ls.get("compras.aba")==="casa"?"casa":"lista";
+const allCats=()=>CATS.concat([...new Set(items.map(i=>i.cat))].filter(c=>!CATS.includes(c)));
+const catOpts=()=>allCats().map(c=>`<option>${esc(c)}</option>`).join("");
+$("#cat").innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join("");
+$("#cat").value="Mercearia";
+const PICS=[["banana","🍌"],["tomate","🍅"],["cebola","🧅"],["alho","🧄"],["batata","🥔"],["alface","🥬"],["couve","🥬"],["cenoura","🥕"],["limao","🍋"],["laranja","🍊"],["maca","🍎"],["uva","🍇"],["morango","🍓"],["melancia","🍉"],["abacaxi","🍍"],["manga","🥭"],["pera","🍐"],["abacate","🥑"],["pepino","🥒"],["brocolis","🥦"],["milho","🌽"],["pimentao","🫑"],["pimenta","🌶️"],["cogumelo","🍄"],["frango","🍗"],["peixe","🐟"],["camarao","🦐"],["linguica","🌭"],["salsicha","🌭"],["bacon","🥓"],["presunto","🥓"],["carne","🥩"],["leite","🥛"],["ovo","🥚"],["queijo","🧀"],["manteiga","🧈"],["margarina","🧈"],["iogurte","🥛"],["pao","🍞"],["bolo","🍰"],["biscoito","🍪"],["bolacha","🍪"],["torrada","🍞"],["arroz","🍚"],["feijao","🫘"],["macarrao","🍝"],["acucar","🍬"],["cafe","☕"],["cha","🍵"],["oleo","🫒"],["azeite","🫒"],["sal","🧂"],["farinha","🌾"],["aveia","🌾"],["molho","🥫"],["extrato","🥫"],["milho em lata","🥫"],["chocolate","🍫"],["mel","🍯"],["agua sanitaria","🧴"],["agua","💧"],["suco","🧃"],["refrigerante","🥤"],["cerveja","🍺"],["vinho","🍷"],["sorvete","🍨"],["pizza","🍕"],["detergente","🧴"],["sabao","🧼"],["amaciante","🧴"],["esponja","🧽"],["saco de lixo","🗑️"],["vassoura","🧹"],["papel higienico","🧻"],["papel toalha","🧻"],["guardanapo","🧻"],["sabonete","🧼"],["pasta de dente","🪥"],["escova","🪥"],["shampoo","🧴"],["condicionador","🧴"],["desodorante","🧴"],["fralda","🧷"],["racao","🦴"],["pilha","🔋"],["lampada","💡"],["vela","🕯️"],["fosforo","🔥"]];
+const CATPIC={"Hortifruti":"🥬","Açougue e peixaria":"🥩","Frios e laticínios":"🧀","Padaria":"🥖","Mercearia":"🥫","Bebidas":"🥤","Congelados":"🧊","Limpeza":"🧽","Higiene":"🧴","Casa e outros":"🏠"};
+const pic=i=>{if(i.img)return i.img;const n=" "+norm(i.nome)+" ";for(const[k,e]of PICS)if(n.includes(" "+k))return e;return CATPIC[i.cat]||"🛒"};
+const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove("on"),2200)};
+const ago=ms=>{if(!ms)return"";const m=Math.round((Date.now()-ms)/6e4);if(m<1)return"agora";if(m<60)return`há ${m} min`;const h=Math.round(m/60);if(h<24)return`há ${h} h`;const d=Math.round(h/24);return d===1?"ontem":`há ${d} dias`};
+const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
+function showWho(){$("#who").textContent=me?`Você: ${me}`:"Quem é você?"}
+function summary(){
+  if(!loaded){return}
+  const f=items.filter(i=>i.status==="falta").length,a=items.filter(i=>i.status==="acabando").length;
+  $("#sum").innerHTML=`<span class="pill">Não tem: ${f}</span><span class="pill">Acabando: ${a}</span><span class="pill">${items.length} itens na casa</span>`;
+}
+function group(list){const g={};for(const i of list){(g[i.cat]||(g[i.cat]=[])).push(i)}
+  return CATS.concat(Object.keys(g).filter(c=>!CATS.includes(c))).filter(c=>g[c]).map(c=>[c,g[c].sort((x,y)=>x.nome.localeCompare(y.nome,"pt-BR"))])}
+function render(){
+  for(const t of ["lista","casa"])$("#t-"+t).setAttribute("aria-selected",tab===t);
+  summary();
+  const v=$("#view");
+  if(!loaded){v.innerHTML=`<div class="empty"><b>Carregando a lista…</b>Conectando com a lista da casa.</div>`;return}
+  if(tab==="lista"){
+    const need=items.filter(i=>i.status!=="tem");
+    if(!need.length){v.innerHTML=`<div class="empty"><b>Nada faltando</b>${items.length?"Tudo marcado como \"tem\". Quando algo acabar, marque em Tudo da casa.":"Adicione os itens da casa no campo acima."}</div>`;return}
+    v.innerHTML=group(need).map(([c,l])=>`<h2>${esc(c)}<small>${l.length}</small></h2><ul>${l.map(i=>`<li class="it ${i.status}"><button class="chk" data-buy="${esc(i.id)}" ${readOnly?"disabled":""}><span class="box" aria-hidden="true"></span><span class="pic" aria-hidden="true">${pic(i)}</span><span style="flex:1"><span class="nm">${esc(i.nome)}</span><div class="meta">${i.por?`${esc(i.por)} marcou ${esc(ago(i.em))}`:esc(ago(i.em))}</div></span><span class="badge ${i.status}">${ST[i.status]}</span></button></li>`).join("")}</ul>`).join("")
+      +`<p class="hint" style="margin-top:14px">Toque no quadrado quando comprar: o item volta para "tem".</p><div class="bar"><button class="btn pri" id="copy">Copiar lista para o WhatsApp</button></div>`;
+  }else{
+    const nq=norm(q),l=items.filter(i=>!nq||norm(i.nome).includes(nq));
+    v.innerHTML=`<input class="find" id="find" type="search" placeholder="Procurar item…" value="${esc(q)}" aria-label="Procurar item">`
+      +(l.length?group(l).map(([c,g])=>`<h2>${esc(c)}<small>${g.length}</small></h2><ul>${g.map(i=>`<li class="it ${i.status}"><div class="row"><span class="pic" aria-hidden="true">${pic(i)}</span><span class="nm">${esc(i.nome)}</span><button class="ed" data-edit="${esc(i.id)}" aria-label="Editar ${esc(i.nome)}" ${readOnly?"disabled":""}>Editar</button></div><div class="meta">${i.por?`${esc(i.por)} · ${esc(ago(i.em))}`:esc(ago(i.em))}</div><div class="seg">${Object.keys(ST).map(s=>`<button class="s-${s}" data-id="${esc(i.id)}" data-st="${s}" aria-pressed="${i.status===s}" ${readOnly?"disabled":""}>${ST[s]}</button>`).join("")}</div></li>`).join("")}</ul>`).join("")
+      :`<div class="empty"><b>${items.length?"Nada encontrado":"A casa ainda está vazia"}</b>${items.length?"Use o campo acima para adicionar.":"Adicione o primeiro item no campo acima."}</div>`);
+    const f=$("#find");f.oninput=()=>{q=f.value;const p=f.selectionStart;render();const n=$("#find");n.focus();n.setSelectionRange(p,p)};
+  }
+}
+function fail(e){
+  if(e&&e.code==="invalid_argument"){readOnly=true;render();note("Este link não é válido. Peça o link da casa para o Murilo.")}
+  else if(e&&e.code==="quota_exceeded")toast("A lista está cheia. Remova itens antigos.");
+  else toast("Não deu para salvar. Tente de novo.");
+}
+function note(t){$("#msg").innerHTML=`<div class="note">${esc(t)}</div>`}
+async function setStatus(id,status){
+  const i=items.find(x=>x.id===id);if(!i||i.status===status||!col)return;
+  try{await col.doc(id).update({status,por:me||"",em:Date.now()})}catch(e){fail(e)}
+}
+$("#view").addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.st)setStatus(b.dataset.id,b.dataset.st);
+  else if(b.dataset.buy){const i=items.find(x=>x.id===b.dataset.buy);await setStatus(b.dataset.buy,"tem");if(i)toast(`${i.nome}: comprado`)}
+  else if(b.dataset.edit){openEdit(b.dataset.edit)}
+  else if(b.dataset.del){const i=items.find(x=>x.id===b.dataset.del);if(!i)return;
+    if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Remover?";b.style.fontSize="14px";setTimeout(()=>{if(b.isConnected){b.dataset.sure="";b.textContent="×";b.style.fontSize=""}},3000);return}
+    try{await col.doc(i.id).delete();toast(`${i.nome} removido`)}catch(er){fail(er)}}
+  else if(b.id==="copy"){
+    const txt="Lista de compras\n"+group(items.filter(i=>i.status!=="tem")).map(([c,l])=>`\n${c}\n`+l.map(i=>`- ${i.nome}${i.status==="acabando"?" (acabando)":""}`).join("\n")).join("\n");
+    try{await navigator.clipboard.writeText(txt);toast("Lista copiada. Cole no WhatsApp.")}catch(er){toast("Não deu para copiar neste aparelho.")}}
+});
+$("#add").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const nome=$("#nome").value.trim().replace(/\s+/g," ");if(!nome)return;
+  if(!col){toast("A lista ainda está carregando.");return}
+  const ex=items.find(i=>norm(i.nome)===norm(nome));
+  if(ex){if(ex.status==="tem")await setStatus(ex.id,"falta");toast(`${ex.nome} já está na lista`);$("#nome").value="";return}
+  const nm=nome.charAt(0).toUpperCase()+nome.slice(1);
+  try{await col.add({nome:nm,cat:$("#cat").value,status:"falta",por:me||"",em:Date.now()});$("#nome").value="";toast(`${nm} adicionado`)}catch(er){fail(er)}
+});
+for(const t of ["lista","casa"])$("#t-"+t).onclick=()=>{tab=t;ls.set("compras.aba",t);render()};
+const dlg=$("#dlg");
+$("#who").onclick=()=>{$("#whoin").value=me;$("#names").innerHTML=["Murilo"].concat([...new Set(items.map(i=>i.por).filter(Boolean))]).filter((v,i,a)=>a.indexOf(v)===i).map(n=>`<button type="button" class="btn" data-n="${esc(n)}">${esc(n)}</button>`).join("");try{dlg.showModal()}catch(e){dlg.setAttribute("open","")}};
+$("#names").onclick=e=>{const b=e.target.closest("[data-n]");if(b)$("#whoin").value=b.dataset.n};
+dlg.addEventListener("close",()=>{if(dlg.returnValue==="ok"){me=$("#whoin").value.trim();ls.set("compras.nome",me);showWho()}});
+const edlg=$("#edlg");let editId=null;
+const EMOS=[...new Set(PICS.map(p=>p[1]).concat(Object.values(CATPIC)))];
+function openEdit(id){const i=items.find(x=>x.id===id);if(!i)return;editId=id;
+  $("#e-nome").value=i.nome;$("#e-cat").innerHTML=catOpts()+'<option value="__nova">+ Nova seção…</option>';$("#e-cat").value=i.cat;
+  $("#e-newcat").style.display="none";$("#e-newcat").value="";$("#e-img").value=pic(i);paintEmo();
+  $("#e-del").textContent="Remover item";$("#e-del").dataset.sure="";
+  try{edlg.showModal()}catch(e){edlg.setAttribute("open","")}}
+function paintEmo(){const cur=$("#e-img").value;$("#e-emo").innerHTML=EMOS.map(e=>`<button type="button" data-e="${esc(e)}" aria-pressed="${e===cur}">${esc(e)}</button>`).join("")}
+$("#e-emo").onclick=e=>{const b=e.target.closest("[data-e]");if(b){$("#e-img").value=b.dataset.e;paintEmo()}};
+$("#e-img").oninput=paintEmo;
+$("#e-cat").onchange=()=>{const n=$("#e-cat").value==="__nova";$("#e-newcat").style.display=n?"block":"none";if(n)$("#e-newcat").focus()};
+$("#e-del").onclick=async()=>{const b=$("#e-del"),i=items.find(x=>x.id===editId);if(!i)return;
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Toque de novo para remover";return}
+  edlg.close("cancel");try{await col.doc(i.id).delete();toast(`${i.nome} removido`)}catch(er){fail(er)}};
+edlg.addEventListener("close",async()=>{if(edlg.returnValue!=="ok")return;const i=items.find(x=>x.id===editId);if(!i||!col)return;
+  const nome=$("#e-nome").value.trim().replace(/\s+/g," ");if(!nome)return;
+  let cat=$("#e-cat").value;if(cat==="__nova")cat=$("#e-newcat").value.trim().replace(/\s+/g," ")||i.cat;
+  const auto=pic({nome,cat,img:""}),v=$("#e-img").value.trim(),img=v&&v!==auto?v:"";
+  const ch={};if(nome!==i.nome)ch.nome=nome;if(cat!==i.cat)ch.cat=cat;if(img!==i.img)ch.img=img;
+  if(!Object.keys(ch).length)return;
+  try{await col.doc(i.id).update(ch);toast("Item salvo")}catch(er){fail(er)}});
+showWho();render();
+setInterval(()=>{if(loaded&&document.activeElement?.id!=="find")render()},60000);
+/* ---- Conexão com o banco (Supabase) ---- */
+const SUPA_URL="https://rleutotkxdnzcfqmgywd.supabase.co",SUPA_KEY="sb_publishable_H2-RSc8b0J_blOgf3dmp5Q_NEwUkJ8y";
+function supa(){
+  let k=new URLSearchParams(location.search).get("casa")||"";
+  if(k)ls.set("compras.casa",k);else k=ls.get("compras.casa")||"";
+  if(!/^[A-Za-z0-9_-]{16,64}$/.test(k))return null;
+  const rpc=async(fn,body)=>{let r;try{r=await fetch(`${SUPA_URL}/rest/v1/rpc/${fn}`,{method:"POST",headers:{apikey:SUPA_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_chave:k,...body})})}catch(e){throw{code:"unavailable"}}
+    if(!r.ok){const t=await r.text();throw{code:/casa_invalida/.test(t)?"invalid_argument":"unavailable",message:t}}
+    const t=await r.text();return t?JSON.parse(t):null};
+  let cb=null,err=null,last="",busy=false;
+  const pull=async()=>{if(busy||!cb)return;busy=true;try{const rows=await rpc("listar",{})||[];const sig=JSON.stringify(rows);
+      if(sig!==last){last=sig;cb({docs:rows.map(x=>({id:x.id,data:()=>x})),metadata:{fromCache:false}})}else if(!loaded)cb({docs:[],metadata:{fromCache:false}})}
+    catch(e){if(e.code==="invalid_argument"&&err){err(e);cb=null}}finally{busy=false}};
+  const get=id=>items.find(i=>i.id===id)||{};
+  const put=async(id,data)=>{await rpc("salvar",{p_id:id,p_item:data});last="";await pull()};
+  return{
+    onSnapshot(n,e){cb=n;err=e;pull();setInterval(()=>{if(!document.hidden)pull()},4000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull()})},
+    doc:id=>({update:ch=>{const x={...get(id),...ch};return put(id,{nome:x.nome,cat:x.cat,status:x.status,por:x.por||"",em:x.em||0,img:x.img||""})},
+      delete:async()=>{await rpc("remover",{p_id:id});last="";await pull()}}),
+    add:data=>put("i"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),data)
+  };
+}
+(async()=>{
+  const timer=setTimeout(()=>{if(!loaded)note("A lista está demorando para responder. Verifique a internet; ela aparece sozinha quando conectar.")},10000);
+  db=supa();
+  if(!db){clearTimeout(timer);loaded=true;readOnly=true;items=[];render();note("Este link está incompleto. Peça o link da casa para o Murilo.");return}
+  col=db;
+  col.onSnapshot(s=>{
+    items=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,nome:String(x.nome||"Item"),cat:String(x.cat||"Casa e outros"),status:ST[x.status]?x.status:"tem",por:String(x.por||""),em:Number(x.em)||0,img:String(x.img||"").slice(0,16)}});
+    if(!s.metadata.fromCache){clearTimeout(timer);if(!readOnly)$("#msg").innerHTML=""}
+    loaded=true;
+    {const sel=$("#cat"),v=sel.value,o=catOpts();if(sel.dataset.o!==o){sel.innerHTML=o;sel.dataset.o=o;sel.value=v}}
+    if(document.activeElement&&document.activeElement.id==="find")return void(render(),$("#find").focus());
+    render();
+  },e=>{clearTimeout(timer);loaded=true;render();note("A conexão com a lista caiu. Recarregue a página.")});
+})();
+}
+</script>
+</body>
+</html>
